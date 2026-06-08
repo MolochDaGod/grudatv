@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X-STREAM | Xbox Style IPTV</title>
+    <!-- HLS Support -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <!-- Google Cast SDK -->
+    <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --xbox-green: #39ff14;
+            --xbox-dark: #050a05;
+            --xbox-panel: rgba(10, 20, 10, 0.85);
+            --scanline-color: rgba(0, 0, 0, 0.5);
+            --glass-border: 1px solid rgba(57, 255, 20, 0.3);
+            --glow: 0 0 10px rgba(57, 255, 20, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            scrollbar-width: thin;
+            scrollbar-color: var(--xbox-green) var(--xbox-dark);
+        }
+
+        body {
+            margin: 0;
+            background-color: #000;
+            color: var(--xbox-green);
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden; /* Prevent body scroll, handle inside app */
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- XBOX BACKGROUND ANIMATION --- */
+        .bg-orb {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 120vw;
+            height: 120vh;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, #0f350f 0%, #000000 70%);
+            z-index: -2;
+            animation: pulse 8s infinite alternate;
+        }
+
+        .bg-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(57, 255, 20, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(57, 255, 20, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            perspective: 1000px;
+            transform-style: preserve-3d;
+            transform: perspective(500px) rotateX(20deg) scale(1.5);
+            z-index: -1;
+            opacity: 0.2;
+        }
+
+        /* Scanlines */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.2) 50%,
+                rgba(0,0,0,0.2)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.6;
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+        }
+
+        /* --- LAYOUT --- */
+        #app {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            grid-template-rows: 80px 1fr;
+            height: 100vh;
+            padding: 20px;
+            gap: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Header */
+        header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--xbox-green);
+            padding-bottom: 10px;
+            background: linear-gradient(90deg, transparent, rgba(57, 255, 20, 0.1), transparent);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            margin: 0;
+            text-shadow: var(--glow);
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-x {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid var(--xbox-green);
+            position: relative;
+            box-shadow: var(--glow);
+        }
+        .logo-x::before, .logo-x::after {
+            content: '';
+            position: absolute;
+            background: var(--xbox-green);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+        .logo-x::before { width: 80%; height: 4px; }
+        .logo-x::after { height: 80%; width: 4px; }
+
+        /* Search Bar */
+        .search-container {
+            position: relative;
+            width: 40%;
+            display: flex;
+            gap: 10px;
+        }
+
+        #search-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid var(--xbox-green);
+            color: var(--xbox-green);
+            padding: 10px 15px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.2rem;
+            border-radius: 0;
+            box-shadow: inset 0 0 10px rgba(57, 255, 20, 0.2);
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        #search-input:focus {
+            background: rgba(57, 255, 20, 0.1);
+            box-shadow: inset 0 0 20px rgba(57, 255, 20, 0.4);
+        }
+
+        .test-btn {
+            background: var(--xbox-dark);
+            color: var(--xbox-green);
+            border: 1px solid var(--xbox-green);
+            padding: 0 15px;
+            font-family: 'Orbitron';
+            cursor: pointer;
+            transition: 0.3s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .test-btn:hover {
+            background: var(--xbox-green);
+            color: #000;
+        }
+
+        /* Cast Button Specifics */
+        #cast-trigger {
+            opacity: 0.6; /* Made more visible by default */
+            cursor: pointer; 
+            display: flex; 
+            transition: all 0.3s;
+        }
+        
+        #cast-trigger:hover {
+            opacity: 1;
+            background: rgba(57, 255, 20, 0.1);
+        }
+
+        #cast-trigger.ready {
+            opacity: 1;
+            box-shadow: 0 0 5px var(--xbox-green); /* Add subtle glow when truly ready */
+            border-color: var(--xbox-green);
+        }
+
+        #cast-trigger.casting {
+            background: var(--xbox-green);
+            color: #000;
+            box-shadow: 0 0 15px var(--xbox-green);
+            animation: pulse-btn 2s infinite;
+            opacity: 1;
+        }
+        
+        #cast-trigger.error {
+            border-color: red;
+            color: red;
+        }
+
+        @keyframes pulse-btn {
+            0% { box-shadow: 0 0 5px var(--xbox-green); }
+            50% { box-shadow: 0 0 20px var(--xbox-green); }
+            100% { box-shadow: 0 0 5px var(--xbox-green); }
+        }
+
+        /* Sidebar (Channels) */
+        #sidebar {
+            background: var(--xbox-panel);
+            border: var(--glass-border);
+            border-radius: 10px 0 10px 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backdrop-filter: blur(5px);
+        }
+
+        .panel-header {
+            background: rgba(57, 255, 20, 0.2);
+            padding: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            border-bottom: 1px solid var(--xbox-green);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .playlist-controls {
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            border-bottom: 1px solid rgba(57, 255, 20, 0.1);
+            background: rgba(0,0,0,0.3);
+            flex-wrap: wrap; /* Allow wrapping for multiple source buttons */
+        }
+        
+        .xbox-btn {
+            background: #000;
+            border: 1px solid var(--xbox-green);
+            color: var(--xbox-green);
+            font-family: 'Share Tech Mono';
+            padding: 8px 5px;
+            cursor: pointer;
+            flex: 1 1 40%; /* Flex basis to allow wrapping */
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            text-align: center;
+            min-width: 70px;
+        }
+        
+        .xbox-btn:hover, .xbox-btn.active {
+            background: var(--xbox-green);
+            color: #000;
+            box-shadow: 0 0 10px var(--xbox-green);
+            font-weight: bold;
+        }
+        
+        .xbox-btn:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        #channel-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+            margin: 0;
+            list-style: none;
+        }
+
+        .channel-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(57, 255, 20, 0.1);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .channel-item:hover {
+            background: rgba(57, 255, 20, 0.2);
+            padding-left: 20px;
+        }
+
+        .channel-item.active {
+            background: var(--xbox-green);
+            color: #000;
+            font-weight: bold;
+            box-shadow: 0 0 15px var(--xbox-green);
+        }
+
+        .channel-logo {
+            width: 30px;
+            height: 30px;
+            background: #000;
+            border-radius: 4px;
+            object-fit: contain;
+            border: 1px solid #333;
+        }
+        
+        .channel-logo.missing {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #444;
+            font-size: 0.7em;
+        }
+
+        .channel-epg {
+            font-size: 0.7rem;
+            color: var(--xbox-green);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 0.8;
+        }
+
+        /* Main Content (Player) */
+        #main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .player-wrapper {
+            background: #000;
+            border: 2px solid var(--xbox-green);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            flex: 1;
+            box-shadow: 0 0 30px rgba(57, 255, 20, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .player-placeholder {
+            position: absolute;
+            color: var(--xbox-green);
+            text-align: center;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Overlay for Casting State */
+        .casting-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 10;
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--xbox-green);
+        }
+
+        .player-controls {
+            background: var(--xbox-panel);
+            padding: 15px;
+            border: var(--glass-border);
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border: 1px solid var(--xbox-green);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        /* Loading Spinner */
+        #loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s;
+        }
+
+        .spinner {
+            width: 80px;
+            height: 80px;
+            border: 8px solid rgba(57, 255, 20, 0.1);
+            border-top: 8px solid var(--xbox-green);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            box-shadow: 0 0 20px var(--xbox-green);
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .loading-text {
+            margin-top: 20px;
+            font-family: 'Orbitron';
+            letter-spacing: 3px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink { 50% { opacity: 0.5; } }
+
+        /* Toast Notification */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20000;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(0, 20, 0, 0.95);
+            border: 1px solid var(--xbox-green);
+            color: var(--xbox-green);
+            padding: 15px 25px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            font-family: 'Orbitron';
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.3);
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--xbox-green); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #fff; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            #app {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 40vh 1fr;
+            }
+            header {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .header-left {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .search-container { width: 100%; }
+            /* Reorder for mobile: Player top, list bottom */
+            #main-content { grid-row: 2; }
+            #sidebar { grid-row: 3; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Elements -->
+    <div class="bg-orb"></div>
+    <div class="bg-grid"></div>
+    <div class="scanlines"></div>
+
+    <!-- Loading Screen -->
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <div class="loading-text">BOOTING SYSTEM...</div>
+        <div id="loading-status" style="margin-top: 10px; font-size: 0.8em; color: #666;">Initializing memory...</div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <div id="app">
+        <header>
+            <div class="header-left">
+                <h1>
+                    <div class="logo-x"></div>
+                    X-STREAM IPTV
+                </h1>
+                <!-- Cast Button Moved Here -->
+                <button id="cast-trigger" class="test-btn">
+                    <i class="fab fa-chromecast"></i> CAST
+                </button>
+            </div>
+
+            <div class="search-container">
+                <input type="text" id="search-input" placeholder="SEARCH FREQUENCIES..." autocomplete="off">
+                <button class="test-btn" onclick="loadChannel('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', 'SYSTEM CHECK', 'DEBUG MODE')">
+                    <i class="fas fa-play"></i> TEST
+                </button>
+            </div>
+        </header>
+
+        <!-- Sidebar Channel List -->
+        <aside id="sidebar">
+            <div class="panel-header" style="border-bottom: none; padding-bottom: 5px;">
+                <span>SOURCE SIGNAL</span>
+            </div>
+            <div class="playlist-controls">
+                <button class="xbox-btn active" id="src-global" onclick="changeSource('global')">GLOBAL</button>
+                <button class="xbox-btn" id="src-english" onclick="changeSource('english')">ENGLISH</button>
+            </div>
+
+            <div class="panel-header">
+                <span>TRANSMISSIONS</span>
+                <span id="channel-count">0</span>
+                <button id="epg-btn" class="xbox-btn" style="max-width: 80px; padding: 2px;" onclick="fetchEPG()">SYNC EPG</button>
+            </div>
+            <div class="playlist-controls">
+                <button class="xbox-btn active" id="btn-all" onclick="applyFilter('all')">ALL</button>
+                <button class="xbox-btn" id="btn-curated" onclick="applyFilter('curated')">SUGGESTION</button>
+            </div>
+            <ul id="channel-list">
+                <!-- Channels injected here -->
+            </ul>
+        </aside>
+
+        <!-- Main Player Area -->
+        <main id="main-content">
+            <div class="player-wrapper">
+                
+                <!-- Default Placeholder -->
+                <div class="player-placeholder" id="placeholder-text">
+                    <i class="fas fa-satellite-dish fa-3x" style="margin-bottom: 20px;"></i><br>
+                    SELECT A SIGNAL<br>TO BEGIN TRANSMISSION<br><br>
+                    <small style="color:#666; font-size: 0.7em;">SECURE HTTPS STREAMS ONLY</small>
+                </div>
+
+                <!-- Casting Overlay (Visible when casting) -->
+                <div class="casting-overlay" id="casting-overlay">
+                    <i class="fab fa-chromecast fa-5x" style="margin-bottom: 20px; animation: pulse 2s infinite;"></i><br>
+                    <span style="font-family: 'Orbitron'; font-size: 1.5em;">TRANSMITTING SIGNAL</span><br>
+                    <small>PLAYBACK ON EXTERNAL DEVICE</small>
+                </div>
+
+                <video id="video-player" controls crossorigin="anonymous" playsinline></video>
+            </div>
+
+            <div class="player-controls">
+                <div id="current-channel-info">
+                    <h3 style="margin: 0; font-family: 'Orbitron';">NO SIGNAL</h3>
+                    <small style="color: #666;">WAITING FOR INPUT</small>
+                </div>
+                <div class="status-badge" id="connection-status">IDLE</div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const PLAYLIST_SOURCES = {
+            'global': ['https://iptv-org.github.io/iptv/index.m3u'],
+            'english': ['https://iptv-org.github.io/iptv/languages/eng.m3u']
+        };
+        // Using a more reliable regional EPG source as default/fallback
+        const EPG_URL = 'https://i.mjh.nz/PlutoTV/us.xml'; 
+        const PAGE_SIZE = 100; 
+
+        // --- STATE ---
+        let currentSource = 'global';
+        let allChannels = [];
+        let filteredChannels = [];
+        let epgData = {}; // Stores mapped EPG data
+        let hls = null;
+        let connectionTimeout = null;
+        let currentFilterMode = 'all'; 
+        let visibleLimit = 100;
+        
+        // Cast State
+        let castSession = null;
+        let currentStreamInfo = { url: null, name: null, group: null };
+
+        // --- DOM ELEMENTS ---
+        const video = document.getElementById('video-player');
+        const channelListEl = document.getElementById('channel-list');
+        const searchInput = document.getElementById('search-input');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const loadingStatus = document.getElementById('loading-status');
+        const channelCountEl = document.getElementById('channel-count');
+        const currentChannelTitle = document.querySelector('#current-channel-info h3');
+        const currentChannelSub = document.querySelector('#current-channel-info small');
+        const connectionStatus = document.getElementById('connection-status');
+        const placeholderText = document.getElementById('placeholder-text');
+        const castingOverlay = document.getElementById('casting-overlay');
+        const btnAll = document.getElementById('btn-all');
+        const btnCurated = document.getElementById('btn-curated');
+        const castTrigger = document.getElementById('cast-trigger');
+        const epgBtn = document.getElementById('epg-btn');
+        const toastContainer = document.getElementById('toast-container');
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchChannels();
+
+            // Bind Cast Click Event
+            castTrigger.addEventListener('click', function() {
+                if (typeof cast !== 'undefined' && cast.framework) {
+                    try {
+                        cast.framework.CastContext.getInstance().requestSession()
+                        .then(() => console.log("Cast session request succeeded"))
+                        .catch((err) => {
+                             if (err === 'cancel') return;
+                             updateStatus('CAST FAILED', 'red');
+                             showToast("Cast Connection Failed");
+                        });
+                    } catch (e) {
+                        updateStatus('INIT ERROR', 'red');
+                        showToast("Cast Init Error");
+                    }
+                } else {
+                    updateStatus('API MISSING', 'red');
+                    showToast("Cast API Not Found");
+                }
+            });
+        });
+
+        // --- TOAST NOTIFICATIONS ---
+        function showToast(message, duration = 3000) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            
+            // Trigger reflow for animation
+            void toast.offsetWidth;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+
+        // --- GOOGLE CAST INITIALIZATION ---
+        window['__onGCastApiAvailable'] = function(isAvailable) {
+            if (isAvailable) {
+                initializeCastApi();
+            } else {
+                updateStatus('CAST BLOCKED', 'orange');
+            }
+        };
+
+        function initializeCastApi() {
+            try {
+                cast.framework.CastContext.getInstance().setOptions({
+                    receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+                    autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
+                });
+
+                const context = cast.framework.CastContext.getInstance();
+                context.addEventListener(
+                    cast.framework.CastContextEventType.SESSION_STATE_CHANGED,
+                    function(event) {
+                        switch (event.sessionState) {
+                            case cast.framework.SessionState.SESSION_STARTED:
+                            case cast.framework.SessionState.SESSION_RESUMED:
+                                castSession = context.getCurrentSession();
+                                handleCastSessionStarted();
+                                break;
+                            case cast.framework.SessionState.SESSION_ENDED:
+                                castSession = null;
+                                handleCastSessionEnded();
+                                break;
+                        }
+                    }
+                );
+                castTrigger.classList.add('ready');
+                castTrigger.classList.remove('error');
+            } catch (e) {
+                console.error("Failed to initialize Cast API:", e);
+                updateStatus('CAST ERROR', 'red');
+            }
+        }
+
+        function handleCastSessionStarted() {
+            castTrigger.classList.add('casting');
+            updateStatus('CAST READY', 'cyan');
+            showToast("Connected to External Device");
+            if (currentStreamInfo.url) {
+                loadChannel(currentStreamInfo.url, currentStreamInfo.name, currentStreamInfo.group, currentStreamInfo.id);
+            }
+        }
+
+        function handleCastSessionEnded() {
+            castTrigger.classList.remove('casting');
+            castingOverlay.style.display = 'none';
+            placeholderText.style.display = 'block';
+            updateStatus('DISCONNECTED', 'red');
+            showToast("Disconnected from Device");
+        }
+
+        function loadRemoteMedia(url, name, category) {
+            if (!castSession) return;
+            updateStatus('CONTACTING TV...', 'cyan');
+            const mediaInfo = new chrome.cast.media.MediaInfo(url, 'application/x-mpegurl');
+            mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
+            mediaInfo.metadata.title = name;
+            mediaInfo.metadata.subtitle = category;
+            const request = new chrome.cast.media.LoadRequest(mediaInfo);
+            
+            castSession.loadMedia(request).then(
+                function() {
+                    updateStatus('CASTING SIGNAL', 'cyan');
+                    placeholderText.style.display = 'none';
+                    castingOverlay.style.display = 'flex';
+                    video.pause();
+                    video.src = ""; 
+                },
+                function(errorCode) {
+                    updateStatus('CAST ERROR', 'red');
+                    showToast("Cast Load Failed: " + errorCode);
+                }
+            );
+        }
+
+        // --- PLAYER LOGIC ---
+        window.loadChannel = function(url, name, category, id) {
+            currentStreamInfo = { url, name, group: category, id: id };
+            currentChannelTitle.textContent = name;
+            
+            if (id && epgData[id]) {
+                currentChannelSub.textContent = epgData[id].title;
+                currentChannelSub.style.color = "var(--xbox-green)";
+            } else {
+                currentChannelSub.textContent = category || 'UNKNOWN FREQUENCY';
+                currentChannelSub.style.color = "#666";
+            }
+            placeholderText.style.display = 'none';
+
+            if (castSession) {
+                loadRemoteMedia(url, name, category);
+                return;
+            }
+
+            castingOverlay.style.display = 'none';
+            if (connectionTimeout) clearTimeout(connectionTimeout);
+            updateStatus('CONNECTING...', 'yellow');
+            
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+
+            connectionTimeout = setTimeout(() => {
+                updateStatus('TIMEOUT', 'red');
+                if (hls) hls.stopLoad();
+            }, 15000);
+
+            if (Hls.isSupported()) {
+                hls = new Hls({ debug: false, enableWorker: true, lowLatencyMode: true, backBufferLength: 90 });
+                hls.loadSource(url);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    clearTimeout(connectionTimeout);
+                    video.play().catch(() => updateStatus('CLICK PLAY', 'orange'));
+                });
+                hls.on(Hls.Events.ERROR, function (event, data) {
+                    if (data.fatal) {
+                        clearTimeout(connectionTimeout);
+                        switch (data.type) {
+                            case Hls.ErrorTypes.NETWORK_ERROR:
+                                updateStatus('OFFLINE/GEO-BLOCK', 'red');
+                                hls.destroy();
+                                break;
+                            case Hls.ErrorTypes.MEDIA_ERROR:
+                                hls.recoverMediaError();
+                                updateStatus('RECOVERING...', 'orange');
+                                break;
+                            default:
+                                hls.destroy();
+                                updateStatus('FATAL ERROR', 'red');
+                                break;
+                        }
+                    }
+                });
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = url;
+                video.addEventListener('loadedmetadata', () => {
+                    clearTimeout(connectionTimeout);
+                    video.play();
+                });
+                video.addEventListener('error', () => {
+                    clearTimeout(connectionTimeout);
+                    updateStatus('STREAM ERR', 'red');
+                });
+            } else {
+                updateStatus('NO SUPPORT', 'red');
+            }
+            
+            video.onplaying = () => {
+                clearTimeout(connectionTimeout);
+                updateStatus('LIVE SIGNAL', 'var(--xbox-green)');
+            };
+            video.onwaiting = () => updateStatus('BUFFERING...', 'yellow');
+        }
+
+        function updateStatus(text, color) {
+            connectionStatus.textContent = text;
+            connectionStatus.style.borderColor = color;
+            connectionStatus.style.color = color;
+            if(color === 'var(--xbox-green)' || color === 'cyan') {
+                connectionStatus.style.boxShadow = `0 0 10px ${color}`;
+            } else {
+                connectionStatus.style.boxShadow = 'none';
+            }
+        }
+
+        // --- EPG LOGIC ---
+        async function fetchEPG() {
+            epgBtn.textContent = "LOADING...";
+            epgBtn.disabled = true;
+            updateStatus('FETCHING EPG...', 'yellow');
+            showToast("Downloading EPG Data... (This may take a moment)");
+
+            const attempts = [
+                EPG_URL,
+                `https://corsproxy.io/?${encodeURIComponent(EPG_URL)}`,
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(EPG_URL)}`
+            ];
+
+            let xmlText = null;
+
+            for (const url of attempts) {
+                try {
+                    console.log(`Downloading EPG from: ${url}`);
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error(response.statusText);
+                    xmlText = await response.text();
+                    if (xmlText.includes('<tv')) break;
+                } catch (e) {
+                    console.warn(`EPG fetch failed for ${url}:`, e);
+                }
+            }
+
+            if (!xmlText) {
+                updateStatus('EPG FAILED', 'red');
+                showToast("Failed to download EPG. Check Network.");
+                epgBtn.textContent = "SYNC EPG";
+                epgBtn.disabled = false;
+                return;
+            }
+
+            updateStatus('PARSING EPG...', 'yellow');
+            setTimeout(() => parseEPG(xmlText), 100); // Allow UI to update before blocking with parsing
+        }
+
+        function parseEPG(xmlText) {
+            try {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(xmlText, "text/xml");
+                const programmes = doc.getElementsByTagName('programme');
+                const now = new Date();
+                
+                epgData = {}; 
+                let count = 0;
+
+                for (let i = 0; i < programmes.length; i++) {
+                    const prog = programmes[i];
+                    const startStr = prog.getAttribute('start'); // Format: YYYYMMDDHHMMSS +0000
+                    const stopStr = prog.getAttribute('stop');
+                    
+                    if (!startStr || !stopStr) continue;
+
+                    const start = parseTVDate(startStr);
+                    const stop = parseTVDate(stopStr);
+
+                    if (now >= start && now < stop) {
+                        const channelId = prog.getAttribute('channel');
+                        const titleEl = prog.getElementsByTagName('title')[0];
+                        const title = titleEl ? titleEl.textContent : 'Unknown Program';
+                        
+                        epgData[channelId] = { title, start, stop };
+                        count++;
+                    }
+                }
+                
+                console.log(`EPG Parsed: ${count} active programs found.`);
+                updateStatus('EPG SYNCED', 'var(--xbox-green)');
+                showToast(`EPG Updated: ${count} Active Programs`);
+                renderList(); 
+
+            } catch (e) {
+                console.error("EPG Parse Error", e);
+                updateStatus('EPG ERROR', 'red');
+                showToast("Error parsing EPG data.");
+            } finally {
+                epgBtn.textContent = "SYNC EPG";
+                epgBtn.disabled = false;
+            }
+        }
+
+        function parseTVDate(dateStr) {
+            // Regex to split: YYYY, MM, DD, HH, MM, SS, Offset(sign, HH, MM)
+            // Example: 20231027120000 +0000
+            const match = dateStr.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s?([+-])(\d{2})(\d{2})$/);
+            
+            if (match) {
+                const year = parseInt(match[1]);
+                const month = parseInt(match[2]) - 1;
+                const day = parseInt(match[3]);
+                const hour = parseInt(match[4]);
+                const minute = parseInt(match[5]);
+                const second = parseInt(match[6]);
+                
+                // Construct UTC date from components (ignoring offset initially)
+                let date = new Date(Date.UTC(year, month, day, hour, minute, second));
+                
+                // Adjust for Offset
+                // If XML says 12:00 +0200, it means 10:00 UTC. 
+                // We want the JS Date object to represent that specific point in time.
+                const sign = match[7] === '+' ? 1 : -1;
+                const offHour = parseInt(match[8]);
+                const offMin = parseInt(match[9]);
+                const offsetMs = (offHour * 60 + offMin) * 60 * 1000 * sign;
+                
+                // Subtract offset to get true UTC timestamp
+                return new Date(date.getTime() - offsetMs);
+            }
+            // Fallback for simple parsing
+            return new Date();
+        }
+
+        // --- FILTERING LOGIC ---
+        const curatedKeywords = [
+            'black throwbacks', 'vice east', 'fxx', 'ffx', 'aspire', 'amc absolute reality', 'amc east',
+            'bet east', 'bravo east', 'disney junior east', 'e! east', 'fyi east', 'mtv east',
+            'national geographic', 'nick jr east', 'nice jr east', 'showtime 2 east', 'showtime east',
+            'showtime next east', 'showtime women east', 'syfy east', 'vh1 east', 'showtime west',
+            'tvs western movie', 'west hollywood wehotv', 'comedy central', 'just for laughs gags',
+            'fail army', 'dry bar comedy', 'camera smile', 'afv', 'comet', 'cozi tv', 'feva tv',
+            'ficom channel', 'fidele tv', 'freebie tv', 'game one', 'grit', 'hunt tv', 'insp',
+            'ion plus', 'ion tv east', 'itv3', 'kcwe-dt1', 'kinsview tv', 'kmbc dt1', 'kmct-dt1',
+            'komu-dt3', 'kpxe-dt1', 'krc6-dt2', 'ktvo-dt3', 'kyuou-dt4', 'kyou-dts', 'l4tv',
+            'lone star', 'metv', 'mtv2', 'nbc 3', '0tv', 'oxygen east', 'people are awesome',
+            'pet club tv', 'pop tv', 'popstar! tv', 'pridetv latam', 'roar', 'talkin live classics tv',
+            'the nest', 'timeline', 'tvs vintage network', 'undercover boss', 'wipeout xtra', 'xplore',
+            'xptv2', 'yta tv', 'abc 7 denver', 'akaku 54 hawaii', 'awe', 'bbc four', 'bbc three hd',
+            'bbc two hd', 'bhtv', 'bolton community voice channel', 'cananga tv', 'cbc calgary',
+            'cbc edmonton', 'cbc manitoba', 'cbc new brunswick', 'cbc north', 'cbc nova scotia',
+            'cbc ottawa', 'cbc prince edward', 'cbc saskatchewan', 'cbc toronto', 'cbc vancouver',
+            'cbc windsor', 'channel 4 uk', 'channel 5 hd', 'channel 11 scottsdale', 'channel 44',
+            'channel1247', 'coral tv', 'dr g medical examiner', 'drita tv', 'dtv', 'fox (720',
+            'gh canada tv', 'ici montr', 'itv4', 'kriv-dt1', 'ksaz-dt1', 'lakewood citytv', 'meru tv',
+            'nbc', 'newfoundland television', 'ontario public access channel', 'antenna tv', 'wpix',
+            'tv land', 'bounce', 'buzzr', 'filmrise classic tv', 'alter', 'the pet collective',
+            'story television', 'lifetime east', 'paramount network', 'reelz', 'sundance tv',
+            'ovatio', 'smithsonian channel', 'fuse', 'mtv classic', 'bet her', 'tv one', 'cleo tv',
+            'ion mystery', 'true crime network', 'court tv', 'law & crime', 'comedy dynamics',
+            'the bob ross channel', 'tastemade', 'bon app', 'fashion tv', 'tmz', 'entertainment tonight',
+            'people tv', 'complex', 'revolt', 'the box', 'kiss tv', 'magic', 'kerrang', 'clubbing tv',
+            'stingray hit list', 'much', 'sony channel', 'family channel', 'syfy', 'fx'
+        ];
+
+        window.applyFilter = function(mode) {
+            currentFilterMode = mode;
+            searchInput.value = '';
+            visibleLimit = PAGE_SIZE;
+
+            if(mode === 'all') {
+                btnAll.classList.add('active');
+                btnCurated.classList.remove('active');
+                filteredChannels = allChannels;
+            } else if(mode === 'curated') {
+                btnAll.classList.remove('active');
+                btnCurated.classList.add('active');
+                filteredChannels = allChannels.filter(ch => {
+                    const name = ch.name ? ch.name.toLowerCase() : '';
+                    if (name.includes('cco aspire')) return false;
+                    return curatedKeywords.some(keyword => name.includes(keyword));
+                });
+            }
+            updateChannelCount();
+            renderList();
+        };
+
+        window.changeSource = function(sourceKey) {
+            if(sourceKey === currentSource) return;
+            currentSource = sourceKey;
+            
+            document.querySelectorAll('.playlist-controls .xbox-btn').forEach(btn => {
+                if(btn.id.startsWith('src-')) btn.classList.remove('active');
+            });
+            document.getElementById(`src-${sourceKey}`).classList.add('active');
+
+            loadingOverlay.style.display = 'flex';
+            loadingOverlay.style.opacity = '1';
+            loadingStatus.textContent = "SWITCHING SOURCE SIGNAL...";
+
+            allChannels = [];
+            filteredChannels = [];
+            channelListEl.innerHTML = '';
+            
+            fetchChannels();
+        }
+
+        async function fetchChannels() {
+            loadingStatus.textContent = "DOWNLOADING DATA...";
+            
+            const urls = Array.isArray(PLAYLIST_SOURCES[currentSource]) 
+                ? PLAYLIST_SOURCES[currentSource] 
+                : [PLAYLIST_SOURCES[currentSource]];
+            
+            let lastError = null;
+            let success = false;
+
+            for (const originalUrl of urls) {
+                const attempts = [
+                    originalUrl, 
+                    `https://corsproxy.io/?${encodeURIComponent(originalUrl)}`,
+                    `https://api.allorigins.win/raw?url=${encodeURIComponent(originalUrl)}`
+                ];
+
+                for (const url of attempts) {
+                    try {
+                        console.log(`Attempting to load source: ${url}`);
+                        const response = await fetch(url);
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        const text = await response.text();
+                        if (!text.includes('#EXTM3U')) throw new Error("Invalid playlist");
+
+                        loadingStatus.textContent = "FILTERING SECURE STREAMS...";
+                        parseAndLoad(text);
+                        success = true;
+                        break; 
+                    } catch (error) {
+                        lastError = error;
+                    }
+                }
+                if (success) break;
+            }
+
+            if (!success) {
+                loadingStatus.textContent = "CONNECTION FAILED.";
+                loadingStatus.style.color = "red";
+                showToast("Failed to load playlist. Check connection.");
+                alert(`Could not load playlist. Last error: ${lastError ? lastError.message : 'Unknown Error'}`);
+            }
+        }
+
+        function parseAndLoad(text) {
+            const lines = text.split('\n');
+            let currentChannel = {};
+            
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i].trim();
+                if (line.startsWith('#EXTINF:')) {
+                    const info = line.substring(8);
+                    const parts = info.split(',');
+                    const name = parts[parts.length - 1].trim();
+                    const logoMatch = line.match(/tvg-logo="([^"]*)"/);
+                    const logo = logoMatch ? logoMatch[1] : null;
+                    const groupMatch = line.match(/group-title="([^"]*)"/);
+                    const group = groupMatch ? groupMatch[1] : 'Uncategorized';
+                    const idMatch = line.match(/tvg-id="([^"]*)"/);
+                    const id = idMatch ? idMatch[1] : '';
+
+                    currentChannel = { name, logo, group, id };
+                } else if (line.startsWith('http')) {
+                    if (currentChannel.name) {
+                        if (line.startsWith('https://')) {
+                            currentChannel.url = line;
+                            allChannels.push(currentChannel);
+                        }
+                        currentChannel = {}; 
+                    }
+                }
+            }
+
+            loadingStatus.textContent = "SYSTEM READY.";
+            
+            if (currentFilterMode === 'curated') {
+                filteredChannels = allChannels.filter(ch => {
+                    const name = ch.name ? ch.name.toLowerCase() : '';
+                    if (name.includes('cco aspire')) return false;
+                    return curatedKeywords.some(keyword => name.includes(keyword));
+                });
+            } else {
+                filteredChannels = allChannels; 
+            }
+
+            visibleLimit = PAGE_SIZE; 
+            updateChannelCount();
+            renderList();
+            
+            setTimeout(() => {
+                loadingOverlay.style.opacity = '0';
+                setTimeout(() => loadingOverlay.style.display = 'none', 500);
+            }, 800);
+        }
+
+        function renderList(channels = filteredChannels) {
+            channelListEl.innerHTML = '';
+            const subset = channels.slice(0, visibleLimit);
+            
+            if (subset.length === 0) {
+                channelListEl.innerHTML = '<li style="padding:20px; text-align:center; color:#666;">NO CHANNELS FOUND.<br>TRY CHANGING FILTER.</li>';
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+
+            subset.forEach(channel => {
+                const li = document.createElement('li');
+                li.className = 'channel-item';
+                
+                let imgHTML = '';
+                if (channel.logo) {
+                    imgHTML = `<img src="${channel.logo}" class="channel-logo" loading="lazy" onerror="this.onerror=null; this.outerHTML='<div class=&quot;channel-logo missing&quot;><i class=&quot;fas fa-tv&quot;></i></div>'">`;
+                } else {
+                    imgHTML = `<div class="channel-logo missing"><i class="fas fa-signal"></i></div>`;
+                }
+
+                let epgHTML = '';
+                if (channel.id && epgData[channel.id]) {
+                    epgHTML = `<div class="channel-epg">ON NOW: ${epgData[channel.id].title}</div>`;
+                }
+
+                li.innerHTML = `
+                    ${imgHTML}
+                    <div style="overflow: hidden; flex: 1;">
+                        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold;">${channel.name}</div>
+                        <div style="font-size: 0.75rem; color: #888;">${channel.group}</div>
+                        ${epgHTML}
+                    </div>
+                `;
+
+                li.addEventListener('click', () => {
+                    document.querySelectorAll('.channel-item').forEach(el => el.classList.remove('active'));
+                    li.classList.add('active');
+                    loadChannel(channel.url, channel.name, channel.group, channel.id);
+                });
+
+                fragment.appendChild(li);
+            });
+
+            channelListEl.appendChild(fragment);
+            
+            if (channels.length > visibleLimit) {
+                const remaining = channels.length - visibleLimit;
+                const moreLi = document.createElement('li');
+                moreLi.style.textAlign = 'center';
+                moreLi.style.padding = '10px';
+                
+                const loadBtn = document.createElement('button');
+                loadBtn.textContent = `LOAD MORE (+${PAGE_SIZE}) - [${remaining} REMAINING]`;
+                loadBtn.className = 'xbox-btn';
+                loadBtn.style.width = '100%';
+                loadBtn.onclick = () => {
+                    visibleLimit += PAGE_SIZE;
+                    renderList();
+                };
+                moreLi.appendChild(loadBtn);
+                channelListEl.appendChild(moreLi);
+            }
+        }
+
+        function updateChannelCount() {
+            channelCountEl.textContent = filteredChannels.length;
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            visibleLimit = PAGE_SIZE; 
+            
+            let baseSet = allChannels;
+            if(currentFilterMode === 'curated') {
+                baseSet = allChannels.filter(ch => {
+                    const name = ch.name ? ch.name.toLowerCase() : '';
+                    if (name.includes('cco aspire')) return false;
+                    return curatedKeywords.some(keyword => name.includes(keyword));
+                });
+            }
+
+            if (!term) {
+                filteredChannels = baseSet;
+            } else {
+                filteredChannels = baseSet.filter(ch => 
+                    ch.name.toLowerCase().includes(term) || 
+                    (ch.group && ch.group.toLowerCase().includes(term))
+                );
+            }
+            updateChannelCount();
+            renderList();
+        });
+
+    </script>
+</body>
+</html>
