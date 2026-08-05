@@ -860,11 +860,16 @@
         const PAGE_SIZE = 100;
 
         // ═══════════════════════════════════════
-        //  GRUDGEFLIX CATALOG (fleet SSOT — original)
-        //  Layout inspired by classic streaming hubs; content is Grudge only.
+        //  GRUDGEFLIX — fleet CDN + embed SSOT
+        //  Streams: assets.grudge-studio.com/media/grudatv/*
+        //  Scenes: iframe *.grudge-studio.com (CSP frame-ancestors allow)
+        //  Catalog: /catalog.json (site) then CDN fallback
         // ═══════════════════════════════════════
-        const DEMO_HLS = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
-        const BBB_HLS = 'https://test-streams.mux.dev/test_001/stream.m3u8';
+        const CDN = 'https://assets.grudge-studio.com';
+        const CATALOG_URLS = [
+            '/catalog.json',
+            CDN + '/media/grudatv/catalog.json',
+        ];
 
         const GRADIENTS = [
             'linear-gradient(145deg,#1a1028 0%,#3d2a0a 45%,#8c7420 100%)',
@@ -877,35 +882,49 @@
             'linear-gradient(145deg,#1a1208 0%,#3a2810 50%,#f59e0b 100%)',
         ];
 
-        /** @type {Array<{id:string,title:string,category:string,genre:string[],desc:string,year:string,kind:string,href?:string,stream?:string,premium?:boolean,icon?:string,episode?:string}>} */
-        const CATALOG = [
-            { id: 'danger-room', title: 'Danger Room', category: 'gameplay', genre: ['Action','Training','3D'], desc: 'Open Danger Room — locomotion, combat skills, AI sparring. Live interactive play.', year: '2026', kind: 'play', href: 'https://open.grudge-studio.com/danger', premium: true, icon: 'fa-bolt' },
-            { id: 'shipwreck-cinema', title: 'Shipwreck Open', category: 'cinematic', genre: ['Cinema','Tutorial','Pirate'], desc: 'Tutorial island establish cinema — native Three.js beats, not a video file. Enter play after the storm.', year: '2026', kind: 'play', href: 'https://client.grudge-studio.com/island-3d', premium: true, icon: 'fa-ship' },
-            { id: 'foundry-create', title: 'Character Foundry', category: 'gameplay', genre: ['Character','Create','Hero'], desc: 'Create-only funnel, 4-slot heroes, handoff into Warlords play.', year: '2026', kind: 'play', href: 'https://character.grudge-studio.com/foundry', premium: true, icon: 'fa-user-shield' },
-            { id: 'warlords-island', title: 'Warlords Home Island', category: 'open', genre: ['MMO','Crafting','Island'], desc: 'grudgewarlords.com island shell — professions, harvest, WCS layout.', year: '2026', kind: 'play', href: 'https://grudgewarlords.com/island', premium: true, icon: 'fa-island-tropical' },
-            { id: 'grudox-carrier', title: 'GRUDOX Carrier', category: 'gameplay', genre: ['PvP','Voxel','Arcade'], desc: 'Voxel arcade cabinets + Carrier co-located PvP on grudox.grudge-studio.com.', year: '2026', kind: 'play', href: 'https://grudox.grudge-studio.com', premium: true, icon: 'fa-cubes' },
-            { id: 'open-launcher', title: 'Grudge Open Catalog', category: 'open', genre: ['Hub','Launcher'], desc: 'Fleet launcher and Danger Room entry at open.grudge-studio.com.', year: '2026', kind: 'play', href: 'https://open.grudge-studio.com', premium: false, icon: 'fa-compass' },
-            { id: 'forge-maps', title: 'Forge Map Editor', category: 'gameplay', genre: ['Tools','Editor','Maps'], desc: 'R3F + Rapier scene editor — build maps for the fleet.', year: '2026', kind: 'play', href: 'https://forge.grudge-studio.com', icon: 'fa-map' },
-            { id: 'faction-crusade', title: 'Faction: Crusade', category: 'faction', genre: ['Lore','WK','Faction'], desc: 'Crusade warband — WK / BRB path. Race kits, banners, and home-island doctrine.', year: '2026', kind: 'lore', href: 'https://open.grudge-studio.com', icon: 'fa-cross' },
-            { id: 'faction-legion', title: 'Faction: Legion', category: 'faction', genre: ['Lore','ORC','UD'], desc: 'Legion warbands — orc and undead kits marching under dark banners.', year: '2026', kind: 'lore', href: 'https://open.grudge-studio.com', icon: 'fa-skull' },
-            { id: 'faction-fabled', title: 'Faction: Fabled', category: 'faction', genre: ['Lore','ELF'], desc: 'Fabled courts — elven modular kits, longbow packs, arcane warpaint.', year: '2026', kind: 'lore', href: 'https://open.grudge-studio.com', icon: 'fa-leaf' },
-            { id: 'grudge6-races', title: 'grudge6 Race Showcase', category: 'series', genre: ['Character','Toon RTS'], desc: 'Six race kits (WK/BRB/ELF/DWF/ORC/UD) — modular mesh_ids, Bip001 anim packs.', year: '2026', kind: 'play', href: 'https://character.grudge-studio.com/foundry', episode: 'S1E01', icon: 'fa-users' },
-            { id: 'weapon-skills', title: 'Weapon Skills Reel', category: 'series', genre: ['Combat','VFX'], desc: 'Sword_shield, longbow, magic, rifle one-shots + residual slash waves.', year: '2026', kind: 'play', href: 'https://open.grudge-studio.com/danger', episode: 'S1E02', icon: 'fa-swords' },
-            { id: 'vfx-sandbox', title: 'VFX Sandbox', category: 'gameplay', genre: ['VFX','Sandbox'], desc: 'Fantasy effect library wiring — orbs, strike trails, fleet combat previews.', year: '2026', kind: 'play', href: 'https://vfxgrudge.puter.site', icon: 'fa-wand-magic-sparkles' },
-            { id: 'hellmaw-sector', title: 'Hellmaw Sector', category: 'cinematic', genre: ['Cinema','World','Boss'], desc: 'Volcanic sector establish — production world pin, boss approach.', year: '2026', kind: 'play', href: 'https://open.grudge-studio.com', premium: true, icon: 'fa-fire' },
-            { id: 'haven-shore', title: 'Haven Shore', category: 'open', genre: ['Island','Terrain'], desc: 'SI-scale coastal haven — terrain layers, water, harvest scatter.', year: '2026', kind: 'play', href: 'https://client.grudge-studio.com', icon: 'fa-water' },
-            { id: 'arena-spar', title: 'Arena Spar', category: 'gameplay', genre: ['PvP','Arena'], desc: 'Sparring and arena loops across fleet combat controllers.', year: '2026', kind: 'play', href: 'https://open.grudge-studio.com', icon: 'fa-trophy' },
-            { id: 'crafting-t0', title: 'Crafting T0–T8', category: 'lore', genre: ['Crafting','WCS'], desc: 'Five stations, eight tiers — smithing, lumber, loom, cooking, tinker.', year: '2026', kind: 'play', href: 'https://grudgewarlords.com/crafting', icon: 'fa-hammer' },
-            { id: 'world-map-sail', title: 'World Map Sailing', category: 'cinematic', genre: ['Sailing','World'], desc: 'Sector travel and ship approach — Warlords world map loop.', year: '2026', kind: 'play', href: 'https://grudgewarlords.com/world-map', icon: 'fa-anchor' },
-            { id: 'dungeon-crawl', title: 'Dungeon Crawl', category: 'gameplay', genre: ['Dungeon','PVE'], desc: 'Hazards, wildlife, traps — residual skeleton corpses after the fight.', year: '2026', kind: 'play', href: 'https://open.grudge-studio.com/danger', icon: 'fa-dungeon' },
-            { id: 'signal-demo', title: 'Signal Test: Mux Demo', category: 'movie', genre: ['Demo','Stream'], desc: 'Public HLS demo for player QA — not production lore.', year: '2024', kind: 'stream', stream: DEMO_HLS, icon: 'fa-signal' },
-            { id: 'stream-test-2', title: 'Stream Lab Reel', category: 'movie', genre: ['Demo','Stream'], desc: 'Secondary HLS lab reel for cast + buffer stress.', year: '2024', kind: 'stream', stream: BBB_HLS, icon: 'fa-flask' },
-            { id: 'mech-builder', title: 'Mech Builder', category: 'gameplay', genre: ['Mech','Tools'], desc: 'Fleet mech playground / builder satellite.', year: '2026', kind: 'play', href: 'https://open.grudge-studio.com', icon: 'fa-robot' },
-            { id: 'voxel-z-brawl', title: 'Z-Brawl Cabinet', category: 'gameplay', genre: ['Voxel','Arcade'], desc: 'GRUDOX arcade cabinet — z-brawl voxel brawler.', year: '2026', kind: 'play', href: 'https://grudox.grudge-studio.com', icon: 'fa-hand-fist' },
-            { id: 'lore-gruda', title: 'GRUDA Chronicle', category: 'lore', genre: ['Lore','Series'], desc: 'Token, chain, and studio mythos — the warlords ledger.', year: '2026', kind: 'lore', href: 'https://grudgewarlords.com', episode: 'S0E01', icon: 'fa-scroll' },
-            { id: 'cinema-leviathan', title: 'Leviathan Cinema', category: 'cinematic', genre: ['Cinema','Boss','Ocean'], desc: 'Ocean boss beat plan — S-swim, beam charge, mouth origin VFX.', year: '2026', kind: 'play', href: 'https://open.grudge-studio.com', premium: true, icon: 'fa-dragon' },
-            { id: 'live-iptv', title: 'Live IPTV Grid', category: 'live', genre: ['Live','Channels'], desc: 'Switch to Live TV mode — global IPTV playlists, EPG, Chromecast.', year: '2026', kind: 'mode', icon: 'fa-tv' },
+        /** @type {Array<any>} */
+        let CATALOG = [];
+
+        /** Inline fallback if catalog.json fails to load */
+        const FALLBACK_CATALOG = [
+            { id: 'danger-room', title: 'Danger Room', category: 'gameplay', genre: ['Action','Training','3D'], desc: 'Open Danger Room — live Three.js combat sandbox.', year: '2026', kind: 'embed', href: 'https://open.grudge-studio.com/danger', premium: true, icon: 'fa-bolt' },
+            { id: 'shipwreck-cinema', title: 'Shipwreck Open', category: 'cinematic', genre: ['Cinema','Tutorial','Pirate'], desc: 'Tutorial island Three.js cinema on client island-3d.', year: '2026', kind: 'embed', href: 'https://client.grudge-studio.com/island-3d', premium: true, icon: 'fa-ship' },
+            { id: 'foundry-create', title: 'Character Foundry', category: 'gameplay', genre: ['Character','Create','Hero'], desc: 'Create-only funnel, 4-slot heroes.', year: '2026', kind: 'embed', href: 'https://character.grudge-studio.com/foundry', premium: true, icon: 'fa-user-shield' },
+            { id: 'open-launcher', title: 'Grudge Open Catalog', category: 'open', genre: ['Hub','Launcher'], desc: 'Fleet launcher at open.grudge-studio.com.', year: '2026', kind: 'embed', href: 'https://open.grudge-studio.com/', icon: 'fa-compass' },
+            { id: 'grudox-carrier', title: 'GRUDOX / Carrier', category: 'gameplay', genre: ['PvP','Voxel','Arcade'], desc: 'Voxel arcade + Carrier PvP.', year: '2026', kind: 'embed', href: 'https://grudox.grudge-studio.com/', premium: true, icon: 'fa-cubes' },
+            { id: 'forge-maps', title: 'Forge Map Editor', category: 'gameplay', genre: ['Tools','Editor','Maps'], desc: 'R3F + Rapier map editor.', year: '2026', kind: 'embed', href: 'https://forge.grudge-studio.com/', icon: 'fa-map' },
+            { id: 'warlords-island', title: 'Warlords Home Island', category: 'open', genre: ['MMO','Crafting','Island'], desc: 'Island shell — professions, harvest.', year: '2026', kind: 'play', href: 'https://grudgewarlords.com/island', premium: true, icon: 'fa-island-tropical' },
+            { id: 'warlords-crafting', title: 'Crafting T0–T8', category: 'lore', genre: ['Crafting','WCS'], desc: 'Five stations, eight tiers.', year: '2026', kind: 'play', href: 'https://grudgewarlords.com/crafting', icon: 'fa-hammer' },
+            { id: 'world-map-sail', title: 'World Map Sailing', category: 'cinematic', genre: ['Sailing','World'], desc: 'Warlords world map loop.', year: '2026', kind: 'play', href: 'https://grudgewarlords.com/world-map', icon: 'fa-anchor' },
+            { id: 'client-home', title: 'Client Play Shell', category: 'open', genre: ['Client','Island'], desc: 'client.grudge-studio.com production shell.', year: '2026', kind: 'embed', href: 'https://client.grudge-studio.com/', icon: 'fa-home' },
+            { id: 'vid-animator-a', title: 'Animator Session A', category: 'movie', genre: ['Dev','Animator','Capture'], desc: 'CDN MP4 — Grudge Animator capture.', year: '2026', kind: 'stream', stream: CDN + '/media/grudatv/animator-session-a.mp4', premium: true, icon: 'fa-person-walking' },
+            { id: 'vid-animator-b', title: 'Animator Session B', category: 'movie', genre: ['Dev','Animator','Capture'], desc: 'CDN MP4 — second Animator session.', year: '2026', kind: 'stream', stream: CDN + '/media/grudatv/animator-session-b.mp4', premium: true, icon: 'fa-person-running' },
+            { id: 'vid-dev-0726', title: 'Dev Session · Jul 26', category: 'series', genre: ['Dev','Screen','Fleet'], desc: 'CDN MP4 — fleet dev screen capture.', year: '2026', kind: 'stream', stream: CDN + '/media/grudatv/dev-session-2026-07-26.mp4', episode: 'S1E03', icon: 'fa-display' },
+            { id: 'vid-dev-0731', title: 'Dev Session · Jul 31', category: 'series', genre: ['Dev','Screen','Fleet'], desc: 'CDN MP4 — fleet dev screen capture.', year: '2026', kind: 'stream', stream: CDN + '/media/grudatv/dev-session-2026-07-31.mp4', episode: 'S1E04', icon: 'fa-display' },
+            { id: 'vid-dev-0721', title: 'Dev Session · Jul 21', category: 'series', genre: ['Dev','Screen','Fleet'], desc: 'CDN MP4 — fleet dev screen capture.', year: '2026', kind: 'stream', stream: CDN + '/media/grudatv/dev-session-2026-07-21.mp4', episode: 'S1E02', icon: 'fa-display' },
+            { id: 'vid-dev-0626', title: 'Dev Session · Jun 26', category: 'series', genre: ['Dev','Screen','Fleet'], desc: 'CDN MP4 — fleet dev screen capture.', year: '2026', kind: 'stream', stream: CDN + '/media/grudatv/dev-session-2026-06-26.mp4', episode: 'S1E01', premium: true, icon: 'fa-display' },
+            { id: 'lore-factions', title: 'Faction Primer', category: 'faction', genre: ['Lore','Faction'], desc: 'Crusade · Fabled · Legion primer.', year: '2026', kind: 'lore', href: '/lore/factions.html', icon: 'fa-flag' },
+            { id: 'lore-si-scale', title: 'SI World Scale', category: 'lore', genre: ['Lore','Tech'], desc: '1 unit = 1 m · human ~1.8 m.', year: '2026', kind: 'lore', href: '/lore/si-scale.html', icon: 'fa-ruler' },
+            { id: 'lore-how-to-play', title: 'How to Enter Play', category: 'lore', genre: ['Guide','Instructions'], desc: 'Foundry → client / Open handoff.', year: '2026', kind: 'lore', href: '/lore/how-to-play.html', icon: 'fa-book-open' },
+            { id: 'live-iptv', title: 'Live IPTV Grid', category: 'live', genre: ['Live','Channels'], desc: 'Switch to Live TV mode.', year: '2026', kind: 'mode', icon: 'fa-tv' },
         ];
+
+        async function loadCatalog() {
+            for (const url of CATALOG_URLS) {
+                try {
+                    const res = await fetch(url, { cache: 'no-cache' });
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    if (data && Array.isArray(data.titles) && data.titles.length) {
+                        CATALOG = data.titles;
+                        console.info('[GrudgeFlix] catalog', url, CATALOG.length);
+                        return;
+                    }
+                } catch (e) { console.warn('[GrudgeFlix] catalog fail', url, e); }
+            }
+            CATALOG = FALLBACK_CATALOG.slice();
+            console.info('[GrudgeFlix] using inline fallback catalog', CATALOG.length);
+        }
 
         // ═══════════════════════════════════════
         //  STATE
@@ -1012,7 +1031,7 @@
         // ═══════════════════════════════════════
         //  INIT
         // ═══════════════════════════════════════
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
             bindModeTabs();
             bindSourceChips();
             bindFilterChips();
@@ -1020,6 +1039,9 @@
             bindKeyboard();
             bindFlixNav();
             bindWatchModal();
+
+            loadingStatus.textContent = 'Loading GrudgeFlix catalog...';
+            await loadCatalog();
             buildHero();
             buildGenreList();
 
@@ -1363,6 +1385,50 @@
             localStorage.setItem('grudatv_continue', JSON.stringify(continueIds));
         }
 
+        function isMp4(url) {
+            return /\.mp4($|\?)/i.test(url || '') || /video\/mp4/i.test(url || '');
+        }
+        function isHls(url) {
+            return /\.m3u8($|\?)/i.test(url || '');
+        }
+        /** *.grudge-studio.com allows frame-ancestors for sister hosts */
+        function canEmbed(url) {
+            if (!url) return false;
+            if (/id\.grudge-studio\.com/i.test(url)) return false;
+            if (/\/lore\//i.test(url) || url.startsWith('/lore/')) return true;
+            return /https?:\/\/([a-z0-9-]+\.)*grudge-studio\.com(\/|$)/i.test(url);
+        }
+
+        function playStreamIn(body, url) {
+            const v = document.createElement('video');
+            v.controls = true;
+            v.playsInline = true;
+            v.autoplay = true;
+            v.preload = 'metadata';
+            v.style.cssText = 'width:100%;height:100%;background:#000';
+            v.setAttribute('crossorigin', 'anonymous');
+            body.appendChild(v);
+
+            if (isHls(url) && window.Hls && Hls.isSupported()) {
+                flixHls = new Hls({ enableWorker: true });
+                flixHls.loadSource(url);
+                flixHls.attachMedia(v);
+                flixHls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {}));
+                flixHls.on(Hls.Events.ERROR, (_, data) => {
+                    if (data.fatal) {
+                        body.innerHTML = `<div class="empty-state">Stream error. <a class="btn btn-gold" href="${esc(url)}" target="_blank" rel="noopener">Open file</a></div>`;
+                    }
+                });
+            } else {
+                // Native MP4 / progressive (CDN Range-enabled)
+                v.src = url;
+                v.addEventListener('error', () => {
+                    body.innerHTML = `<div class="empty-state">Could not play media.<br><a class="btn btn-gold" style="margin-top:12px" href="${esc(url)}" target="_blank" rel="noopener">Open CDN URL</a></div>`;
+                });
+                v.play().catch(() => {});
+            }
+        }
+
         function openTitle(id) {
             const t = CATALOG.find(x => x.id === id);
             if (!t) return;
@@ -1379,13 +1445,16 @@
 
             const actions = document.getElementById('watch-actions');
             actions.innerHTML = '';
-            if (t.href) {
+            const openUrl = t.stream || t.href;
+            if (openUrl) {
                 const a = document.createElement('a');
                 a.className = 'btn btn-gold';
-                a.href = t.href;
+                a.href = openUrl;
                 a.target = '_blank';
                 a.rel = 'noopener';
-                a.innerHTML = '<i class="fas fa-external-link-alt"></i> Open in Fleet';
+                a.innerHTML = t.stream
+                    ? '<i class="fas fa-external-link-alt"></i> Open CDN'
+                    : '<i class="fas fa-external-link-alt"></i> Open Fullscreen';
                 actions.appendChild(a);
             }
             const favBtn = document.createElement('button');
@@ -1400,40 +1469,30 @@
             if (flixHls) { flixHls.destroy(); flixHls = null; }
 
             if (t.kind === 'stream' && t.stream) {
-                const v = document.createElement('video');
-                v.controls = true;
-                v.playsInline = true;
-                v.autoplay = true;
-                body.appendChild(v);
-                if (window.Hls && Hls.isSupported()) {
-                    flixHls = new Hls({ enableWorker: true });
-                    flixHls.loadSource(t.stream);
-                    flixHls.attachMedia(v);
-                    flixHls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {}));
-                } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
-                    v.src = t.stream;
-                    v.play().catch(() => {});
-                } else {
-                    body.innerHTML = '<div class="empty-state">HLS not supported in this browser.</div>';
-                }
+                playStreamIn(body, t.stream);
+            } else if ((t.kind === 'embed' || t.kind === 'lore' || t.kind === 'play') && t.href && canEmbed(t.href)) {
+                const iframe = document.createElement('iframe');
+                iframe.src = t.href;
+                iframe.allow = 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write';
+                iframe.referrerPolicy = 'no-referrer-when-downgrade';
+                iframe.title = t.title;
+                iframe.setAttribute('allowfullscreen', '');
+                body.appendChild(iframe);
             } else if (t.href) {
-                // Interactive upgrade: embed fleet surface when same-site friendly; else poster CTA
-                const embeddable = /grudge-studio\.com|grudgewarlords\.com|puter\.site/.test(t.href);
-                if (embeddable && !/id\.grudge-studio/.test(t.href)) {
-                    const iframe = document.createElement('iframe');
-                    iframe.src = t.href;
-                    iframe.allow = 'fullscreen; autoplay; gamepad';
-                    iframe.referrerPolicy = 'no-referrer-when-downgrade';
-                    iframe.title = t.title;
-                    body.appendChild(iframe);
-                } else {
-                    body.innerHTML = `
-                        <div class="empty-state" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text-parch)">
-                            <i class="fas ${t.icon || 'fa-film'} fa-3x" style="color:var(--gold)"></i>
-                            <div style="font-family:var(--font-heading)">${esc(t.title)}</div>
-                            <a class="btn btn-gold" href="${esc(t.href)}" target="_blank" rel="noopener">Launch</a>
-                        </div>`;
-                }
+                // External (e.g. grudgewarlords.com may block framing) — CTA + try embed once
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'height:100%;display:flex;flex-direction:column';
+                const bar = document.createElement('div');
+                bar.style.cssText = 'padding:8px 12px;background:var(--bg-card);border-bottom:1px solid var(--border);font-size:0.75rem;color:var(--text-dim)';
+                bar.innerHTML = `If the frame is blank, use <a href="${esc(t.href)}" target="_blank" rel="noopener" style="color:var(--gold)">Open Fullscreen</a>.`;
+                wrap.appendChild(bar);
+                const iframe = document.createElement('iframe');
+                iframe.src = t.href;
+                iframe.allow = 'fullscreen; autoplay; gamepad';
+                iframe.style.cssText = 'flex:1;width:100%;border:0;min-height:0';
+                iframe.title = t.title;
+                wrap.appendChild(iframe);
+                body.appendChild(wrap);
             } else {
                 body.innerHTML = '<div class="empty-state">No playback source.</div>';
             }
