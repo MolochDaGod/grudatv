@@ -1411,15 +1411,18 @@
             return false;
         }
 
-        function renderLaunchPanel(body, t) {
+        function renderLaunchPanel(body, t, popupBlocked) {
             const gi = Math.abs(hashStr(t.id || t.title || 'x')) % GRADIENTS.length;
+            const statusLine = popupBlocked
+                ? `Your browser blocked the pop-up — click Launch below to open it yourself.`
+                : `Opening in a new tab now — this host doesn't allow in-page playback (X-Frame-Options / CSP).`;
             body.innerHTML = `
                 <div class="launch-panel" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;background:${GRADIENTS[gi]}">
                     <i class="fas ${esc(t.icon || 'fa-external-link-alt')}" style="font-size:2.6rem;color:#fff;filter:drop-shadow(0 2px 8px rgba(0,0,0,.4))"></i>
                     <div style="font-family:var(--font-brand);font-size:1.35rem;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)">${esc(t.title)}</div>
                     <p style="max-width:420px;color:rgba(255,255,255,.88);font-size:0.9rem;line-height:1.45">${esc(t.desc || '')}</p>
                     <p style="font-family:var(--font-mono);font-size:0.68rem;color:rgba(255,255,255,.65);max-width:440px">
-                        This host blocks in-page frames (X-Frame-Options / CSP). Open it in a new tab — full app loads correctly there.
+                        ${statusLine}
                     </p>
                     <a class="btn btn-gold" href="${esc(t.href)}" target="_blank" rel="noopener"
                        style="font-size:0.9rem;padding:12px 22px">
@@ -1510,8 +1513,11 @@
                 iframe.style.cssText = 'width:100%;height:100%;border:0;background:#000';
                 body.appendChild(iframe);
             } else if (t.href) {
-                // Do NOT iframe blocked hosts — avoids console X-Frame-Options / refused-to-connect spam
-                renderLaunchPanel(body, t);
+                // Do NOT iframe blocked hosts — avoids console X-Frame-Options / refused-to-connect spam.
+                // Instead, open it for the viewer right away so "Watch" isn't a dead end they have to
+                // notice and click through — the panel is the fallback for when the pop-up gets blocked.
+                const popup = window.open(t.href, '_blank', 'noopener');
+                renderLaunchPanel(body, t, !popup);
             } else {
                 body.innerHTML = '<div class="empty-state">No playback source.</div>';
             }
