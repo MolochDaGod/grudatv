@@ -1,7 +1,7 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/((?!catalog\\.json|lore/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|catalog\\.json|lore/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
