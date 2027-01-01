@@ -825,6 +825,8 @@
         </div>
     </div>
 
+    <script src="/live.js"></script>
+
     <!-- Watch modal -->
     <div id="watch-modal" role="dialog" aria-modal="true" aria-labelledby="watch-title">
         <div class="watch-dialog">
@@ -1194,6 +1196,13 @@
             });
         }
 
+        /** Poster/hero art: the title's own image, else original artwork for its category. */
+        function art(t) {
+            const name = { cinematic: 'cinematic', gameplay: 'gameplay', lore: 'lore', faction: 'lore', open: 'open' }[t.category] || 'screen';
+            const src = String(t.image || `/art/${name}.svg`).replace(/['"()\\<>]/g, encodeURIComponent);
+            return `url('${src}') center/cover`;
+        }
+
         function premiumTitles() {
             return CATALOG.filter(t => t.premium);
         }
@@ -1208,9 +1217,8 @@
                 const slide = document.createElement('div');
                 slide.className = 'hero-slide';
                 slide.onclick = () => openTitle(t.id);
-                const g = GRADIENTS[i % GRADIENTS.length];
                 slide.innerHTML = `
-                    <div class="hero-bg" style="background:${g}"></div>
+                    <div class="hero-bg" style="background:${art(t)}"></div>
                     <div class="hero-overlay"></div>
                     <div class="hero-body">
                         <span class="hero-badge">Premium Release</span>
@@ -1322,10 +1330,9 @@
             const card = document.createElement('article');
             card.className = 'title-card';
             card.dataset.id = t.id;
-            const gi = Math.abs(hashStr(t.id)) % GRADIENTS.length;
             const isFav = titleFavs.has(t.id);
             card.innerHTML = `
-                <div class="title-poster" style="background:${GRADIENTS[gi]}">
+                <div class="title-poster" style="background:${art(t)}">
                     <button type="button" class="title-fav ${isFav ? 'is-fav' : ''}" data-fav="${t.id}" aria-label="Favorite">
                         <i class="fa${isFav ? 's' : 'r'} fa-star"></i>
                     </button>
