@@ -7,10 +7,8 @@
 
     const css = `
     #live247{position:relative;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);border-radius:18px;overflow:hidden;
-      border:1px solid rgba(255,214,102,.45);background:linear-gradient(120deg,#3b0a6b,#0b2a6f 35%,#0a6f6a 65%,#8a2a0a);
-      background-size:300% 300%;animation:g247 14s ease infinite;box-shadow:0 12px 48px rgba(124,58,237,.35)}
-    @keyframes g247{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
-    @media (prefers-reduced-motion:reduce){#live247{animation:none}}
+      border:1px solid rgba(255,214,102,.45);box-shadow:0 12px 48px #000a;
+      background:linear-gradient(#100d0eb0,#100d0ed9),url('https://games.grudge-studio.com/grudge-warlords-t.jpg') center/cover}
     #live247 .screen{position:relative;aspect-ratio:16/9;background:#000;margin:10px;border-radius:12px;overflow:hidden}
     #live247 video,#live247 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
     #live247 .side{display:flex;flex-direction:column;gap:12px;padding:22px 20px;color:#fff;justify-content:center;min-width:0}
@@ -35,6 +33,7 @@
         <button type="button" class="btn btn-gold" data-el="sound">Sound on</button>
         <button type="button" class="btn btn-outline" data-el="skip">Next channel</button>
         <a class="btn btn-outline" href="https://kick.com/${SLUG}" target="_blank" rel="noopener">Our Kick</a>
+        <button type="button" class="btn btn-outline" onclick="window.GrudgeFriends && GrudgeFriends.open('chat')">Chat</button>
       </div>
     </div>`;
 

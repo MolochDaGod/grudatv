@@ -443,7 +443,7 @@
             box-shadow: var(--shadow-gold);
         }
         .title-poster {
-            aspect-ratio: 2/3;
+            aspect-ratio: 16/9;
             background: var(--bg-surface);
             position: relative;
             overflow: hidden;
@@ -671,9 +671,10 @@
                 <a class="btn btn-outline" href="https://open.grudge-studio.com" target="_blank" rel="noopener">
                     <i class="fas fa-gamepad"></i> Open
                 </a>
-                <a class="btn btn-outline" href="https://id.grudge-studio.com" target="_blank" rel="noopener">
-                    <i class="fas fa-user"></i> Sign In
-                </a>
+                <!-- The arcade's shared account widget: Grudge ID (uuid), linked Spawn ID, friends and chat. -->
+                <button type="button" class="btn btn-outline" id="grudge-login"><i class="fas fa-user"></i> <span>Grudge ID</span></button>
+                <a class="btn btn-outline" href="https://www.spawn.co/sign-in" target="spawn-sign-in" rel="noopener"
+                   onclick="window.open(this.href, this.target, 'popup,width=480,height=680'); return false;">Spawn ID</a>
                 <button type="button" class="btn btn-outline live-only" onclick="loadChannel('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', 'Test Signal', 'Debug')" style="display:none">
                     <i class="fas fa-play"></i> Test
                 </button>
@@ -747,13 +748,8 @@
         <div id="flix-mode">
             <nav class="flix-nav" id="flix-nav" aria-label="Catalog">
                 <button type="button" class="flix-nav-item active" data-cat="all">Home</button>
-                <button type="button" class="flix-nav-item" data-cat="cinematic">Cinematics</button>
-                <button type="button" class="flix-nav-item" data-cat="gameplay">Gameplay</button>
-                <button type="button" class="flix-nav-item" data-cat="faction">Factions</button>
-                <button type="button" class="flix-nav-item" data-cat="lore">Lore</button>
-                <button type="button" class="flix-nav-item" data-cat="open">Open Worlds</button>
-                <button type="button" class="flix-nav-item" data-cat="movie">Movies</button>
-                <button type="button" class="flix-nav-item" data-cat="series">Series</button>
+                <button type="button" class="flix-nav-item" data-cat="game">Games</button>
+                <button type="button" class="flix-nav-item" data-cat="video">Videos</button>
                 <button type="button" class="flix-nav-item" data-cat="live">Live TV →</button>
             </nav>
 
@@ -783,10 +779,8 @@
                             <h2 class="flix-section-title">Recent Releases</h2>
                             <div class="flix-subtabs" id="recent-subtabs">
                                 <button type="button" class="flix-subtab active" data-recent="all">All</button>
-                                <button type="button" class="flix-subtab" data-recent="cinematic">Cinematic</button>
-                                <button type="button" class="flix-subtab" data-recent="gameplay">Gameplay</button>
-                                <button type="button" class="flix-subtab" data-recent="lore">Lore</button>
-                                <button type="button" class="flix-subtab" data-recent="movie">Movies</button>
+                                <button type="button" class="flix-subtab" data-recent="game">Games</button>
+                                <button type="button" class="flix-subtab" data-recent="video">Videos</button>
                             </div>
                         </div>
                         <div class="title-grid" id="recent-grid"></div>
@@ -826,6 +820,18 @@
     </div>
 
     <script src="/live.js"></script>
+    <script src="https://games.grudge-studio.com/friends.js"></script>
+    <script>
+        (() => {
+            const button = document.getElementById('grudge-login');
+            if (!window.GrudgeFriends) { button.onclick = () => window.open('https://id.grudge-studio.com', '_blank', 'noopener'); return; }
+            button.onclick = () => {
+                if (GrudgeFriends.user()) GrudgeFriends.open('account');
+                else { GrudgeFriends.open(); GrudgeFriends.login(); }
+            };
+            GrudgeFriends.on(name => { button.querySelector('span').textContent = name || 'Grudge ID'; });
+        })();
+    </script>
 
     <!-- Watch modal -->
     <div id="watch-modal" role="dialog" aria-modal="true" aria-labelledby="watch-title">
@@ -1196,11 +1202,10 @@
             });
         }
 
-        /** Poster/hero art: the title's own image, else original artwork for its category. */
+        /** Poster/hero art: the game's own screenshot from the Grudge Arcade. */
         function art(t) {
-            const name = { cinematic: 'cinematic', gameplay: 'gameplay', lore: 'lore', faction: 'lore', open: 'open' }[t.category] || 'screen';
-            const src = String(t.image || `/art/${name}.svg`).replace(/['"()\\<>]/g, encodeURIComponent);
-            return `url('${src}') center/cover`;
+            const src = String(t.image || 'https://games.grudge-studio.com/grudge-game-box-ggb-t.jpg').replace(/['"()\\<>]/g, encodeURIComponent);
+            return `#100d0e url('${src}') center/cover`;
         }
 
         function premiumTitles() {
@@ -1337,10 +1342,7 @@
                         <i class="fa${isFav ? 's' : 'r'} fa-star"></i>
                     </button>
                     <span class="poster-tag">${esc(t.category)}</span>
-                    <div class="poster-art">
-                        <i class="fas ${t.icon || 'fa-film'}"></i>
-                        <div class="poster-letter">${esc(t.title.charAt(0))}</div>
-                    </div>
+                    ${t.stream ? `<video src="${esc(t.stream)}#t=5" preload="metadata" muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>` : ''}
                     <div class="poster-play"><i class="fas fa-play"></i></div>
                 </div>
                 <div class="title-info">
@@ -1412,6 +1414,7 @@
             if (/grudox\.grudge-studio\.com/i.test(url)) return false;
             if (/forge\.grudge-studio\.com/i.test(url)) return false;
             if (/wcs\.grudge-studio\.com/i.test(url)) return false;
+            if (/^https:\/\/games\.grudge-studio\.com\//i.test(url)) return true;
             // Open + Foundry allow sister subdomains via frame-ancestors
             if (/open\.grudge-studio\.com/i.test(url)) return true;
             if (/character\.grudge-studio\.com/i.test(url)) return true;
