@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GrudaTV | Grudge Studio</title>
     <meta name="description" content="GrudaTV — Live IPTV + GrudgeFlix catalog. WCS-styled streaming by Grudge Studio.">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="apple-touch-icon" href="/favicon.svg">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
@@ -1023,6 +1023,9 @@
                 loadingOverlay.style.opacity = '1';
                 loadingStatus.textContent = 'Loading Live TV...';
                 fetchChannels();
+            } else if (appMode === 'live') {
+                visibleLimit = PAGE_SIZE;
+                applyCurrentFilter();
             } else if (appMode === 'flix') {
                 hideLoadingQuick();
                 renderFlix();
@@ -1699,7 +1702,7 @@
                 showToast('Added to favorites');
             }
             localStorage.setItem('grudatv_favs', JSON.stringify([...favorites]));
-            renderList();
+            applyCurrentFilter();
         }
 
         async function fetchEPG() {
@@ -1780,6 +1783,12 @@
                 });
             } else {
                 filteredChannels = allChannels;
+            }
+            const term = searchInput.value.toLowerCase();
+            if (term) {
+                filteredChannels = filteredChannels.filter(ch =>
+                    (ch.name || '').toLowerCase().includes(term) ||
+                    (ch.group || '').toLowerCase().includes(term));
             }
             channelCountEl.textContent = filteredChannels.length;
             renderList();
@@ -1918,17 +1927,7 @@
                 return;
             }
             visibleLimit = PAGE_SIZE;
-            let baseSet = allChannels;
-            if (currentFilter === 'favorites') {
-                baseSet = allChannels.filter(ch => favorites.has(ch.name));
-            } else if (currentFilter === 'curated') {
-                baseSet = allChannels.filter(ch => curatedKeywords.some(k => (ch.name || '').toLowerCase().includes(k)));
-            }
-            filteredChannels = term
-                ? baseSet.filter(ch => (ch.name || '').toLowerCase().includes(term) || (ch.group || '').toLowerCase().includes(term))
-                : baseSet;
-            channelCountEl.textContent = filteredChannels.length;
-            renderList();
+            applyCurrentFilter();
         });
     </script>
 </body>
