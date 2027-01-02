@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creators | GrudaTV</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(circle at 50% -10%,#3a2408,#0c0a0b 60%) fixed;color:#f4ead8}
+main{max-width:1100px;margin:auto;padding:20px}
+a{color:#ffd666}
+h1,h2{font-family:Georgia,serif;color:#ffd666}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+nav a,.card{border:1px solid #ffd66655;border-radius:12px;background:#0008;text-decoration:none}
+nav a{padding:8px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{overflow:hidden}
+iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="/">← GrudaTV</a><span id="people" style="display:contents"></span></nav>
+<h1 id="name"></h1>
+<p id="links"></p>
+<h2>Replays</h2>
+<div class="grid" id="videos"></div>
+</main>
+<script>
+// One entry per creator. youtube = video IDs, twitchVideos = replay IDs.
+const CREATORS = {
+  gamewithall: {
+    name: 'GameWithAll',
+    twitch: 'gamewithall',
+    kick: 'molochdadev',
+    youtubeHandle: 'jonbemmons',
+    twitchVideos: ['2122888291', '2111295299', '2110949426'],
+    youtube: ['qAMxahU_ncQ', '_yCWVhzBT-0', '8S4IJ9v3MEs', '7QHZM0nRCFc', 'R8MvVNonTPA', 'G_JSTMrMpW4', 'I8yNWvZzRhU', 'I8lRpuiu9Dg']
+  }
+};
+
+const asked = new URLSearchParams(location.search).get('c');
+const id = Object.hasOwn(CREATORS, asked) ? asked : Object.keys(CREATORS)[0];
+const c = CREATORS[id];
+const $ = i => document.getElementById(i);
+const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href });
+
+$('people').replaceChildren(...Object.entries(CREATORS).map(([k, v]) => link(v.name, '?c=' + k)));
+$('name').textContent = c.name;
+[c.twitch && ['Twitch', 'https://www.twitch.tv/' + c.twitch],
+ c.kick && ['Kick', 'https://kick.com/' + c.kick],
+ c.youtubeHandle && ['YouTube', 'https://www.youtube.com/@' + c.youtubeHandle]]
+  .filter(Boolean).forEach(([t, h]) => $('links').append(link(t, h), ' · '));
+
+const sources = [
+  ...(c.twitchVideos || []).map(v => `https://player.twitch.tv/?video=${v}&parent=${location.hostname}&autoplay=false`),
+  ...(c.youtube || []).map(v => `https://www.youtube.com/embed/${v}`)
+];
+$('videos').replaceChildren(...sources.map(src => {
+  const card = Object.assign(document.createElement('div'), { className: 'card' });
+  card.append(Object.assign(document.createElement('iframe'), { src, allowFullscreen: true, loading: 'lazy', title: c.name + ' replay' }));
+  return card;
+}));
+</script>
+</body>
+</html>

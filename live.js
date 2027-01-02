@@ -36,6 +36,7 @@
         <button type="button" class="btn btn-outline" data-pick="mine">My videos</button>
         <button type="button" class="btn btn-outline" data-pick="awesome">People Are Awesome</button>
         <button type="button" class="btn btn-outline" data-pick="kick">Kick</button>
+        <a class="btn btn-outline" href="/creators">Creators</a>
         <button type="button" class="btn btn-outline" onclick="window.GrudgeFriends && GrudgeFriends.open('chat')">Chat</button>
       </div>
     </div>`;
